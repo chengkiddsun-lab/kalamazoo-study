@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalamazoo Peer City Benchmark — Income & Population, 2000–2024</title>
+<style>
+  :root {
+    --bg: #faf9f5;
+    --surface: #ffffff;
+    --surface-2: #f1efe8;
+    --ink: #1f1e1c;
+    --ink-soft: #5f5e5a;
+    --ink-faint: #8a887f;
+    --line: #e4e1d7;
+    --line-strong: #cfccc0;
+    --blue: #185fa5;
+    --blue-bg: #e6f1fb;
+    --green: #3b6d11;
+    --green-bg: #eaf3de;
+    --teal: #0f6e56;
+    --coral: #993c1d;
+    --amber: #854f0b;
+    --amber-bg: #faeeda;
+    --purple: #3c3489;
+    --purple-bg: #eeedfe;
+    --kzoo: #fff4d6;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    padding: 32px 20px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { margin-bottom: 8px; }
+  h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .sub { color: var(--ink-soft); font-size: 15px; max-width: 760px; }
+  .anchor-note {
+    margin-top: 14px; background: var(--kzoo); border: 1px solid #f0e3b0;
+    border-radius: 10px; padding: 10px 14px; font-size: 13.5px; color: #6b5a16;
+    display: inline-block;
+  }
+  .caveat {
+    margin-top: 14px; font-size: 13px; color: var(--ink-soft);
+    background: var(--surface); border: 1px solid var(--line);
+    border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0;
+    padding: 10px 16px; max-width: 820px;
+  }
+  .caveat strong { color: var(--ink); }
+
+  .controls {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+    margin: 24px 0 16px; font-size: 13.5px;
+  }
+  .controls label { color: var(--ink-soft); margin-right: 4px; }
+  select {
+    font-size: 13.5px; padding: 6px 10px; border: 1px solid var(--line-strong);
+    border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  .ck { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ink-soft); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 22px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat .lbl { font-size: 12px; color: var(--ink-faint); margin-bottom: 4px; }
+  .stat .val { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+
+  .tbl-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+  .tbl-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th {
+    font-size: 11px; font-weight: 600; color: var(--ink-faint); text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line);
+    white-space: nowrap; background: var(--surface-2);
+  }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.clickable { cursor: pointer; transition: background 0.12s; }
+  tbody tr.clickable:hover td { background: #f7f5ee; }
+  tr.kzoo td { background: var(--kzoo) !important; }
+  .cityname { font-weight: 600; }
+  .has-detail::after {
+    content: "›"; display: inline-block; margin-left: 7px; color: var(--blue);
+    font-weight: 700; transform: scale(1.3); vertical-align: middle;
+  }
+  .pill { display: inline-block; font-size: 10.5px; padding: 2px 7px; border-radius: 10px; margin-left: 6px; font-weight: 500; vertical-align: middle; }
+  .pill-r { background: var(--blue-bg); color: var(--blue); }
+  .pill-s { background: var(--green-bg); color: var(--green); }
+  .inc-hi { color: var(--teal); font-weight: 600; }
+  .inc-lo { color: var(--coral); }
+  .pop-up { color: var(--teal); }
+  .pop-dn { color: var(--coral); }
+  .bar-track { width: 70px; height: 6px; background: var(--surface-2); border-radius: 3px; display: inline-block; overflow: hidden; vertical-align: middle; }
+  .bar-fill { height: 6px; border-radius: 3px; display: block; }
+
+  .legend { margin-top: 14px; font-size: 12.5px; color: var(--ink-faint); display: flex; gap: 18px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+  .footnote { margin-top: 16px; font-size: 12px; color: var(--ink-faint); }
+
+  /* Modal */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(31,30,28,0.55);
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 40px 20px; z-index: 50; overflow-y: auto;
+    backdrop-filter: blur(2px);
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 16px; max-width: 640px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25); overflow: hidden; animation: pop 0.18s ease;
+  }
+  @keyframes pop { from { transform: translateY(12px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal-head { padding: 22px 26px 16px; border-bottom: 1px solid var(--line); position: relative; }
+  .modal-head h2 { font-size: 21px; font-weight: 650; letter-spacing: -0.01em; }
+  .modal-head .region-tag { font-size: 12.5px; color: var(--ink-faint); margin-top: 2px; }
+  .modal-metrics { display: flex; gap: 22px; margin-top: 14px; flex-wrap: wrap; }
+  .modal-metrics .m { }
+  .modal-metrics .m .k { font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+  .modal-metrics .m .v { font-size: 17px; font-weight: 650; }
+  .modal-metrics .m .v small { font-weight: 500; font-size: 12px; color: var(--ink-soft); }
+  .close-x {
+    position: absolute; top: 18px; right: 20px; width: 30px; height: 30px;
+    border: none; background: var(--surface-2); border-radius: 8px; cursor: pointer;
+    font-size: 18px; color: var(--ink-soft); line-height: 1;
+  }
+  .close-x:hover { background: var(--line); }
+  .modal-body { padding: 20px 26px 26px; }
+  .modal-body h3 {
+    font-size: 12px; font-weight: 600; color: var(--ink-faint); text-transform: uppercase;
+    letter-spacing: 0.05em; margin: 18px 0 9px;
+  }
+  .modal-body h3:first-child { margin-top: 0; }
+  .driver-list { list-style: none; }
+  .driver-list li {
+    padding: 9px 0 9px 26px; position: relative; font-size: 14px; border-bottom: 1px solid var(--line);
+  }
+  .driver-list li:last-child { border-bottom: none; }
+  .driver-list li::before {
+    content: ""; position: absolute; left: 6px; top: 15px; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--blue);
+  }
+  .driver-list li b { font-weight: 650; }
+  .players { display: flex; flex-direction: column; gap: 8px; }
+  .player {
+    background: var(--surface-2); border-radius: 9px; padding: 10px 13px; font-size: 13.5px;
+  }
+  .player .who { font-weight: 650; }
+  .player .role { color: var(--ink-soft); }
+  .tag {
+    display: inline-block; font-size: 10.5px; padding: 2px 8px; border-radius: 10px;
+    margin: 2px 4px 2px 0; font-weight: 500;
+  }
+  .tag-mfg { background: var(--amber-bg); color: var(--amber); }
+  .tag-med { background: var(--blue-bg); color: var(--blue); }
+  .tag-tech { background: var(--green-bg); color: var(--green); }
+  .tag-uni { background: var(--purple-bg); color: var(--purple); }
+  .tag-plan { background: #e1f5ee; color: var(--teal); }
+  .tag-migr { background: var(--surface-2); color: var(--ink-soft); }
+  .lesson {
+    margin-top: 18px; background: var(--kzoo); border-radius: 10px; padding: 12px 15px;
+    font-size: 13.5px; color: #6b5a16; border: 1px solid #f0e3b0;
+  }
+  .lesson b { color: #4a3e0d; }
+  .no-detail { color: var(--ink-faint); font-size: 13.5px; font-style: italic; }
+  @media (max-width: 560px) {
+    h1 { font-size: 22px; }
+    body { padding: 20px 12px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kalamazoo peer-city benchmark</h1>
+    <p class="sub">Median household income and population, 2000 vs 2024. Click any <b>highlighted city</b> to see the institutions, key players, and decisions widely credited with driving its income growth.</p>
+    <div class="anchor-note">⭐ Kalamazoo anchor: <b>$31,189</b> (2000) → <b>$59,226</b> (2024) &nbsp;·&nbsp; +90% income, −5% population</div>
+    <div class="caveat">
+      <strong>Is income the right yardstick?</strong> Median household income is only one signal — and an imperfect one. It isn't cost-of-living adjusted, it can rise through displacement rather than shared prosperity, it's skewed by student and retiree populations, and these figures are <em>nominal</em> (≈80% of 2000→2024 "growth" is just inflation). Read it alongside population change, poverty rate, and economic mobility — not as a standalone scoreboard.
+    </div>
+  </header>
+
+  <div class="controls">
+    <span><label>Filter</label>
+      <select id="rf" onchange="render()">
+        <option value="all">All cities</option>
+        <option value="Rust Belt">Rust Belt</option>
+        <option value="Sun Belt / Other">Sun Belt / Other</option>
+      </select>
+    </span>
+    <span><label>Sort by</label>
+      <select id="sf" onchange="render()">
+        <option value="inc_pct">Income % growth</option>
+        <option value="pop_pct">Population % change</option>
+        <option value="cur_inc">Current income</option>
+        <option value="base_inc">2000 income</option>
+        <option value="alpha">City name</option>
+      </select>
+    </span>
+    <label class="ck"><input type="checkbox" id="onlyStories" onchange="render()"> Success stories only</label>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tbl-card">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>City</th>
+            <th class="num">2000 income</th>
+            <th class="num">2024 income</th>
+            <th class="num">Income Δ</th>
+            <th class="num">2000 pop</th>
+            <th class="num">2024 pop</th>
+            <th class="num">Pop Δ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--blue)"></span> Rust Belt</span>
+    <span><span class="dot" style="background:var(--green)"></span> Sun Belt / Other</span>
+    <span><span class="dot" style="background:var(--kzoo);border:1px solid #e0cf8c"></span> Kalamazoo (benchmark)</span>
+    <span style="color:var(--blue)">› Click for growth story</span>
+  </div>
+
+  <p class="footnote">Sources: city-data.com (US Census / ACS estimates), US Census Bureau. Population shown in thousands (k) / millions (M). Growth-story details synthesized from Brookings, local economic development agencies, university economic-impact studies, and regional press. Nominal dollars, not inflation-adjusted.</p>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const DRIVER_NAMES = {
+  mfg: "Manufacturing / FDI", med: "Healthcare & medical", tech: "Tech & innovation",
+  uni: "University anchor", plan: "Planning & placemaking", migr: "In-migration"
+};
+
+const D = [
+{n:"Kalamazoo",s:"MI",r:"Rust Belt",i0:31189,i1:59226,p0:77145,p1:73190,kzoo:true},
+{n:"Youngstown",s:"OH",r:"Rust Belt",i0:24201,i1:34544,p0:82026,p1:59146},
+{n:"Bloomington",s:"IN",r:"Rust Belt",i0:25377,i1:41799,p0:69291,p1:79986},
+{n:"Muncie",s:"IN",r:"Rust Belt",i0:26613,i1:43507,p0:67430,p1:65320},
+{n:"Saginaw",s:"MI",r:"Rust Belt",i0:26485,i1:37885,p0:61799,p1:43548},
+{n:"Dayton",s:"OH",r:"Rust Belt",i0:27423,i1:45846,p0:166179,p1:136343},
+{n:"Flint",s:"MI",r:"Rust Belt",i0:28015,i1:41410,p0:124943,p1:79654},
+{n:"Erie",s:"PA",r:"Rust Belt",i0:28387,i1:47733,p0:103717,p1:92940},
+{n:"Canton",s:"OH",r:"Rust Belt",i0:28730,i1:46320,p0:80806,p1:69211},
+{n:"Cincinnati",s:"OH",r:"Rust Belt",i0:29493,i1:56910,p0:331258,p1:315070,
+  story:{
+    headline:"From P&G company town to diversified urban core",
+    drivers:[
+      ["med","<b>Healthcare and corporate HQ base.</b> Procter & Gamble, Kroger, and a deep hospital/academic-medicine sector (UC, Cincinnati Children's) anchored stable high-wage employment as manufacturing receded."],
+      ["plan","<b>Over-the-Rhine revitalization.</b> One of the largest historic-district turnarounds in the US — a public-private effort transformed a distressed downtown-adjacent neighborhood into a residential and dining destination, lifting the urban core's income profile."]
+    ],
+    players:[
+      ["3CDC (Cincinnati Center City Development Corp.)","Nonprofit developer, formed 2003, that led the Over-the-Rhine and Fountain Square redevelopment using pooled corporate capital."],
+      ["Procter & Gamble / Kroger","Fortune-500 anchors whose HQ presence kept professional employment concentrated downtown."]
+    ],
+    lesson:"A single nonprofit redevelopment vehicle funded by major local employers can concentrate and sustain a downtown turnaround — a model Kalamazoo could study given its own corporate anchors."
+  }},
+{n:"Marquette",s:"MI",r:"Rust Belt",i0:29918,i1:56818,p0:19661,p1:21813,
+  story:{
+    headline:"University town + Lake Superior lifestyle draw",
+    drivers:[
+      ["uni","<b>Northern Michigan University</b> provides a stable employment and population base in the remote Upper Peninsula."],
+      ["migr","<b>Lifestyle in-migration & tourism.</b> Lake Superior recreation and a walkable downtown attracted remote workers and second-home buyers, lifting incomes faster than population."]
+    ],
+    players:[["Northern Michigan University","Largest employer and demographic anchor for the region."]],
+    lesson:"A mid-size university anchor plus an authentic lifestyle/recreation draw can raise incomes even in a remote location."
+  }},
+{n:"Chattanooga",s:"TN",r:"Sun Belt / Other",i0:32006,i1:66060,p0:155554,p1:191496,
+  story:{
+    headline:"The Volkswagen + gigabit-fiber turnaround",
+    drivers:[
+      ["mfg","<b>Volkswagen plant (2011).</b> After reviewing 300+ sites, VW chose Chattanooga for a $1B assembly plant; the operation and its supplier network have been credited with ~12,000 net new jobs and ~$643M in annual payroll."],
+      ["tech","<b>Municipal gigabit fiber (\"Gig City\").</b> The city-owned utility EPB built one of the first citywide gigabit networks (2010), attracting startups and remote workers."],
+      ["plan","<b>Decades-long downtown + riverfront revitalization</b> seeded by the Tennessee Aquarium and 21st Century Waterfront plan."]
+    ],
+    players:[
+      ["Volkswagen","Anchor manufacturer whose 2008 site selection catalyzed the regional auto-supplier cluster."],
+      ["EPB (city-owned utility)","Built the gigabit fiber network that rebranded Chattanooga as 'Gig City.'"],
+      ["Lyndhurst & Benwood Foundations","Local philanthropies that funded early downtown and riverfront placemaking."]
+    ],
+    lesson:"A landmark FDI manufacturing win, paired with a differentiating infrastructure bet (fiber), can reposition a mid-size industrial city — but it took a prepared, shovel-ready site and unified public-private leadership."
+  }},
+{n:"Akron",s:"OH",r:"Rust Belt",i0:31835,i1:48521,p0:217074,p1:189664},
+{n:"Milwaukee",s:"WI",r:"Rust Belt",i0:32216,i1:56792,p0:596974,p1:563531},
+{n:"South Bend",s:"IN",r:"Rust Belt",i0:32439,i1:53006,p0:107789,p1:102944,
+  story:{
+    headline:"Notre Dame + a tech-forward city hall",
+    drivers:[
+      ["uni","<b>University of Notre Dame</b> anchors employment, research, and a steady professional population just north of the city."],
+      ["tech","<b>Data & 'Smart Streets.'</b> A municipal data-analytics push and the conversion of the former Studebaker plant into 'Ignition Park' / Union Station tech hub diversified the economy."],
+      ["plan","<b>Smart Streets (2015)</b> reconfigured downtown one-way arterials into two-way complete streets, spurring downtown investment."]
+    ],
+    players:[
+      ["University of Notre Dame","Research and employment anchor; partnered on tech and data initiatives."],
+      ["Mayor Pete Buttigieg (2012–2020)","Championed the Smart Streets redesign and data-driven city operations."]
+    ],
+    lesson:"Pairing a strong university anchor with deliberate downtown street redesign and a tech-conversion of legacy industrial sites can restart growth."
+  }},
+{n:"Greenville",s:"SC",r:"Sun Belt / Other",i0:33144,i1:81573,p0:56002,p1:74386,
+  story:{
+    headline:"A 40-year, mayor-led downtown renaissance + European FDI",
+    drivers:[
+      ["mfg","<b>BMW + Michelin foreign direct investment.</b> BMW's only US plant (nearby Spartanburg) and Michelin's North American base anchored a high-wage advanced-manufacturing cluster; since 2001 the county drew $8B+ in capital investment and 37,400+ jobs."],
+      ["plan","<b>Deliberate downtown renaissance.</b> Removing the Camperdown Bridge to reveal the Reedy River falls, building Liberty Bridge & Falls Park, narrowing Main Street to two lanes, and adding Fluor Field made downtown a magnet for talent."],
+      ["tech","<b>Industry diversification</b> into automotive, advanced materials, and business services insulated the economy from single-sector downturns."]
+    ],
+    players:[
+      ["Mayor Max Heller (1971–79)","Austrian immigrant who set the original 'European village' walkable-Main-Street vision."],
+      ["Mayor Knox White (1995–present)","Drove the transformational projects: Falls Park, Liberty Bridge, Fluor Field ballpark, Unity Park."],
+      ["BMW & Michelin","Foreign manufacturers whose Upstate investments anchored the regional high-wage job base."]
+    ],
+    lesson:"The most-cited turnaround model: sustained multi-decade mayoral leadership + bold placemaking (even removing a highway bridge) + landing anchor FDI manufacturers. Continuity of vision across administrations mattered most."
+  }},
+{n:"Michigan City",s:"IN",r:"Rust Belt",i0:33732,i1:49946,p0:32900,p1:31379},
+{n:"Lansing",s:"MI",r:"Rust Belt",i0:34833,i1:55197,p0:119128,p1:111269},
+{n:"Quad Cities",s:"IA",r:"Rust Belt",i0:37242,i1:64686,p0:98359,p1:100938},
+{n:"Grand Rapids",s:"MI",r:"Rust Belt",i0:37224,i1:70515,p0:197800,p1:196587,
+  story:{
+    headline:"Furniture capital → 'Medical Mile' life-sciences hub",
+    drivers:[
+      ["med","<b>The Medical Mile.</b> A ~$1B+ public-private investment along Michigan Street built a dense cluster of hospitals, research institutes, and med schools — credited with ~14,500+ jobs and preventing backslide as furniture manufacturing declined."],
+      ["plan","<b>Public-private partnerships.</b> The nonprofit 'Grand Action' coalition of business and civic leaders drove downtown projects (arena, convention center, Downtown Market) with regional buy-in."],
+      ["tech","<b>Life-sciences cluster.</b> West Michigan now has one of the fastest-growing life-sciences clusters and the state's highest concentration of medical-device manufacturers."]
+    ],
+    players:[
+      ["Van Andel Institute (founded 1996, opened 2000)","Jay & Betty Van Andel's biomedical research institute that anchored the Medical Mile."],
+      ["DeVos family","Major philanthropic funders (Helen DeVos Children's Hospital and broader downtown investment)."],
+      ["'Grand Action' coalition","Private-sector-led nonprofit that organized and financed downtown megaprojects."],
+      ["Michigan State University College of Human Medicine","Relocated/expanded into Grand Rapids, adding research and training capacity."]
+    ],
+    lesson:"The clearest Rust Belt peer lesson for Kalamazoo: anchor philanthropy + a concentrated medical/research district + a private-sector civic coalition can pivot a declining-manufacturing city into a health-and-knowledge economy."
+  }},
+{n:"Columbus",s:"OH",r:"Rust Belt",i0:37897,i1:67084,p0:711470,p1:933263,
+  story:{
+    headline:"State capital + Ohio State + 'Silicon Heartland' Intel bet",
+    drivers:[
+      ["uni","<b>Ohio State University</b> — one of the largest universities in the US — anchors talent, research, and stable employment."],
+      ["tech","<b>Intel semiconductor megaproject.</b> A ~$20B+ chip-fab investment (the largest economic-development win in Ohio history), plus Google/data-center investment, branded the region the 'Silicon Heartland.'"],
+      ["plan","<b>Capital + diversified base.</b> State government, insurance/finance (Nationwide), and logistics gave Columbus a stable, diverse economy; it was the only major Ohio city to grow population strongly (+31%)."]
+    ],
+    players:[
+      ["The Columbus Partnership / One Columbus","CEO-led regional economic-development organizations credited with ~$34B in investment since 2010; Kenny McDonald leads the effort."],
+      ["Ohio State University","Talent pipeline and research anchor central to the Intel workforce strategy."],
+      ["Intel","Anchor advanced-manufacturer for the semiconductor cluster."]
+    ],
+    lesson:"A unified, CEO-driven regional development organization (the Columbus Partnership) plus a flagship university created the credibility to land transformational megaprojects."
+  }},
+{n:"Albuquerque",s:"NM",r:"Sun Belt / Other",i0:38272,i1:71494,p0:448607,p1:560333,
+  story:{
+    headline:"National labs + Sun Belt migration",
+    drivers:[
+      ["tech","<b>Sandia National Laboratories</b> and a federal R&D base, plus later Intel and film-industry investment, provided high-wage technical jobs."],
+      ["migr","<b>Southwest population shift.</b> Steady in-migration to the Sun Belt grew the population ~25% and broadened the tax and labor base."]
+    ],
+    players:[["Sandia National Laboratories","Federal R&D anchor providing high-wage scientific and engineering employment."]],
+    lesson:"A large federal-research anchor combined with regional in-migration can lift incomes, though benefits concentrate in technical sectors."
+  }},
+{n:"Green Bay",s:"WI",r:"Rust Belt",i0:38820,i1:65820,p0:102313,p1:106312},
+{n:"Lexington",s:"KY",r:"Sun Belt / Other",i0:39813,i1:69989,p0:260512,p1:329437,
+  story:{
+    headline:"University of Kentucky + healthcare + steady in-migration",
+    drivers:[
+      ["uni","<b>University of Kentucky</b> anchors employment, research, and healthcare (UK HealthCare is a top regional employer)."],
+      ["migr","<b>In-migration.</b> The metro grew ~26%, broadening the labor base while the equine/agriculture economy diversified into health and professional services."]
+    ],
+    players:[["University of Kentucky","Largest employer; research, education, and healthcare anchor."]],
+    lesson:"A flagship state university paired with healthcare expansion provides a durable, recession-resistant growth base."
+  }},
+{n:"Traverse City",s:"MI",r:"Rust Belt",i0:37330,i1:74832,p0:14532,p1:15769,
+  story:{
+    headline:"Lifestyle + remote-work in-migration economy",
+    drivers:[
+      ["migr","<b>Remote-work and amenity in-migration.</b> Lake Michigan recreation, wineries, and a vibrant downtown drew higher-income remote workers and retirees — income rose ~100% while population barely moved."],
+      ["plan","<b>Tourism + lifestyle economy.</b> Deliberate investment in walkable downtown, festivals (National Cherry Festival, film festival), and food/wine tourism."]
+    ],
+    players:[["Local DDA & tourism leadership","Sustained downtown placemaking and destination marketing."]],
+    lesson:"For small cities, an authentic amenity/lifestyle brand can raise incomes via who moves in — but watch for affordability and displacement effects."
+  }},
+{n:"Fort Wayne",s:"IN",r:"Rust Belt",i0:36518,i1:61436,p0:205727,p1:273425,
+  story:{
+    headline:"Manufacturing diversification + affordability-driven growth",
+    drivers:[
+      ["mfg","<b>Diversified manufacturing</b> (medical devices, defense electronics) replaced lost legacy industry."],
+      ["migr","<b>Affordability growth.</b> Low cost of living and downtown riverfront investment (Promenade Park) drew residents; population grew ~33%."],
+      ["plan","<b>Riverfront & downtown investment</b> reinvigorated the urban core."]
+    ],
+    players:[["Greater Fort Wayne Inc.","Public-private economic-development organization driving downtown and riverfront projects."]],
+    lesson:"Affordability plus targeted downtown reinvestment can grow both population and incomes in a mid-size Midwest city."
+  }},
+{n:"Madison",s:"WI",r:"Rust Belt",i0:41941,i1:79254,p0:208054,p1:285318,
+  story:{
+    headline:"State capital + UW-Madison + biotech ecosystem",
+    drivers:[
+      ["uni","<b>University of Wisconsin–Madison</b> — a top research university — anchors talent, research dollars, and startup formation."],
+      ["tech","<b>Biotech & startup ecosystem.</b> University Research Park and spinoffs (Epic Systems nearby, biotech firms) built a high-wage knowledge cluster."],
+      ["migr","<b>Strong in-migration</b> (+37% population) on the strength of jobs and quality of life."]
+    ],
+    players:[
+      ["University of Wisconsin–Madison","Research and talent anchor; source of biotech spinoffs."],
+      ["Epic Systems (Verona, adjacent)","Major health-IT employer drawing tech talent to the region."]
+    ],
+    lesson:"A flagship research university + state-capital stability + a homegrown tech anchor compounds into sustained high-wage growth."
+  }},
+{n:"Holland",s:"MI",r:"Rust Belt",i0:42291,i1:74898,p0:35048,p1:34998,
+  story:{
+    headline:"Advanced-manufacturing base + strong civic economy",
+    drivers:[
+      ["mfg","<b>Advanced manufacturing.</b> Office-furniture (Haworth) and a growing battery/automotive-supplier base sustained high-wage employment."],
+      ["plan","<b>Strong civic/downtown economy.</b> Famous heated-sidewalk downtown, tidy planning, and a stable employer base kept incomes high."]
+    ],
+    players:[["Haworth & local manufacturers","Anchor employers sustaining the manufacturing wage base."]],
+    lesson:"A diversified advanced-manufacturing base plus disciplined downtown stewardship sustains high incomes without large population growth."
+  }},
+{n:"Boise",s:"ID",r:"Sun Belt / Other",i0:42432,i1:79977,p0:185787,p1:235416,
+  story:{
+    headline:"Tech hub + West Coast affordability exodus",
+    drivers:[
+      ["tech","<b>Micron + HP tech base.</b> Homegrown Micron Technology and HP operations seeded a tech cluster and startup scene in the Treasure Valley."],
+      ["migr","<b>California/Washington exodus.</b> Boise's affordability relative to West Coast metros drove some of the fastest in-migration in the US (metro +25%)."],
+      ["plan","<b>Business-friendly environment.</b> Low business costs, low energy costs, and quality-of-life amenities sustained the inflow."]
+    ],
+    players:[
+      ["Micron Technology","Homegrown semiconductor anchor and largest tech employer."],
+      ["HP Inc.","Major early tech employer that helped seed the talent base."]
+    ],
+    lesson:"A homegrown tech anchor + affordability advantage over expensive coastal metros can produce explosive income and population growth — but affordability erodes as success attracts more migrants."
+  }},
+{n:"Bloomington",s:"IL",r:"Rust Belt",i0:46496,i1:78106,p0:64808,p1:79232,
+  story:{
+    headline:"State Farm HQ + two universities",
+    drivers:[
+      ["mfg","<b>State Farm headquarters</b> anchored a large white-collar insurance workforce."],
+      ["uni","<b>Illinois State University & Illinois Wesleyan</b> provide talent and stable employment in the twin-city (Bloomington-Normal) area."]
+    ],
+    players:[["State Farm","Headquarters employer anchoring the professional workforce."]],
+    lesson:"A major corporate headquarters plus university anchors can produce one of the highest baseline incomes among peer cities."
+  }},
+{n:"Ann Arbor",s:"MI",r:"Rust Belt",i0:46299,i1:80603,p0:114024,p1:122914,
+  story:{
+    headline:"University of Michigan research powerhouse",
+    drivers:[
+      ["uni","<b>University of Michigan.</b> A top-tier research university anchors talent, billions in research funding, and a steady high-education population."],
+      ["tech","<b>Research spinoffs & startups.</b> U-M's tech transfer and research base seeded a dense startup and venture ecosystem."],
+      ["med","<b>Michigan Medicine</b> (U-M Health) is a top regional employer and research hub."]
+    ],
+    players:[
+      ["University of Michigan","Research, talent, and employment anchor underpinning nearly the entire local economy."],
+      ["Ann Arbor SPARK","Regional economic-development nonprofit supporting startups and business attraction."]
+    ],
+    lesson:"A world-class research university can sustain among the highest incomes of any peer — though housing affordability and student-skewed medians are real caveats."
+  }},
+{n:"Fort Collins",s:"CO",r:"Sun Belt / Other",i0:44459,i1:81199,p0:140212,p1:170808,
+  story:{
+    headline:"Colorado State University + clean-tech + Front Range migration",
+    drivers:[
+      ["uni","<b>Colorado State University</b> anchors research (especially clean energy, atmospheric science) and talent."],
+      ["tech","<b>Clean-energy & startups.</b> A cluster of clean-tech, brewing, and tech firms grew alongside CSU research."],
+      ["migr","<b>Front Range in-migration.</b> Quality of life and proximity to Denver/Boulder drove strong population growth (+22%)."]
+    ],
+    players:[["Colorado State University","Research and talent anchor central to the clean-tech cluster."]],
+    lesson:"University research + a desirable Front Range location + clean-tech specialization produced strong, broad-based income and population growth."
+  }},
+];
+
+const fmt = v => '$' + Math.round(v).toLocaleString();
+const fmtPop = v => v >= 1000000 ? (v/1000000).toFixed(2)+'M' : Math.round(v/1000)+'k';
+const pct = (a,b) => ((b-a)/a*100);
+
+function render(){
+  const rf = document.getElementById('rf').value;
+  const sf = document.getElementById('sf').value;
+  const only = document.getElementById('onlyStories').checked;
+
+  let data = D.map(c => ({...c, ip: pct(c.i0,c.i1), pp: pct(c.p0,c.p1)}));
+  if (rf !== 'all') data = data.filter(c => c.r === rf || c.kzoo);
+  if (only) data = data.filter(c => c.story || c.kzoo);
+
+  if (sf === 'inc_pct') data.sort((a,b)=>b.ip-a.ip);
+  else if (sf === 'pop_pct') data.sort((a,b)=>b.pp-a.pp);
+  else if (sf === 'cur_inc') data.sort((a,b)=>b.i1-a.i1);
+  else if (sf === 'base_inc') data.sort((a,b)=>b.i0-a.i0);
+  else data.sort((a,b)=>a.n.localeCompare(b.n));
+
+  const maxInc = Math.max(...D.map(c=>c.i1));
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  data.forEach((c, idx) => {
+    const tr = document.createElement('tr');
+    if (c.kzoo) tr.className = 'kzoo';
+    if (c.story) { tr.className = (tr.className+' clickable').trim(); tr.onclick = () => openModal(c.n); }
+    const pr = c.r === 'Sun Belt / Other' ? 'pill-s' : 'pill-r';
+    const rl = c.r === 'Sun Belt / Other' ? 'sun belt' : 'rust belt';
+    const badge = c.kzoo ? '' : `<span class="pill ${pr}">${rl}</span>`;
+    const ipCls = c.ip >= 80 ? 'inc-hi' : (c.ip < 40 ? 'inc-lo' : '');
+    const ppCls = c.pp >= 0 ? 'pop-up' : 'pop-dn';
+    const barW = Math.round(c.i1 / maxInc * 100);
+    const barColor = c.kzoo ? '#caa617' : (c.r === 'Sun Belt / Other' ? '#3b6d11' : '#185fa5');
+    const nameCls = 'cityname' + (c.story ? ' has-detail' : '');
+    tr.innerHTML = `
+      <td><span class="${nameCls}">${c.kzoo?'⭐ ':''}${c.n}</span>, ${c.s}${badge}</td>
+      <td class="num">${fmt(c.i0)}</td>
+      <td class="num">${fmt(c.i1)}</td>
+      <td class="num ${ipCls}">+${c.ip.toFixed(0)}%</td>
+      <td class="num">${fmtPop(c.p0)}</td>
+      <td class="num">${fmtPop(c.p1)}</td>
+      <td class="num ${ppCls}">${c.pp>=0?'+':''}${c.pp.toFixed(0)}%</td>
+      <td><span class="bar-track"><span class="bar-fill" style="width:${barW}%;background:${barColor}"></span></span></td>`;
+    tbody.appendChild(tr);
+  });
+
+  const kzoo = D.find(c=>c.kzoo);
+  const avg = data.reduce((s,c)=>s+c.ip,0)/data.length;
+  const popGrow = data.filter(c=>c.pp>5).length;
+  const top = data.reduce((a,b)=>b.ip>a.ip?b:a, data[0]);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="lbl">Kalamazoo income growth</div><div class="val">+${pct(kzoo.i0,kzoo.i1).toFixed(0)}%</div></div>
+    <div class="stat"><div class="lbl">Group average growth</div><div class="val">+${avg.toFixed(0)}%</div></div>
+    <div class="stat"><div class="lbl">Top income grower</div><div class="val" style="font-size:16px">${top.n} (+${top.ip.toFixed(0)}%)</div></div>
+    <div class="stat"><div class="lbl">Cities w/ pop growth &gt;5%</div><div class="val">${popGrow} of ${data.length}</div></div>`;
+}
+
+function openModal(name){
+  const c = D.find(x=>x.n===name);
+  if (!c || !c.story) return;
+  const ip = pct(c.i0,c.i1), pp = pct(c.p0,c.p1);
+  const st = c.story;
+  const drivers = st.drivers.map(([k,txt]) =>
+    `<li><span class="tag tag-${k}">${DRIVER_NAMES[k]}</span><div style="margin-top:5px">${txt}</div></li>`).join('');
+  const players = st.players.map(([who,role]) =>
+    `<div class="player"><span class="who">${who}</span> — <span class="role">${role}</span></div>`).join('');
+  document.getElementById('modal').innerHTML = `
+    <div class="modal-head">
+      <button class="close-x" onclick="closeModal()">×</button>
+      <h2>${c.n}, ${c.s}</h2>
+      <div class="region-tag">${c.r} &nbsp;·&nbsp; ${st.headline}</div>
+      <div class="modal-metrics">
+        <div class="m"><div class="k">Income 2000→2024</div><div class="v">${fmt(c.i0)} → ${fmt(c.i1)} <small>(+${ip.toFixed(0)}%)</small></div></div>
+        <div class="m"><div class="k">Population 2000→2024</div><div class="v">${fmtPop(c.p0)} → ${fmtPop(c.p1)} <small>(${pp>=0?'+':''}${pp.toFixed(0)}%)</small></div></div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <h3>Why income rose — the key drivers</h3>
+      <ul class="driver-list">${drivers}</ul>
+      <h3>Institutions & key players</h3>
+      <div class="players">${players}</div>
+      <div class="lesson"><b>Lesson for Kalamazoo:</b> ${st.lesson}</div>
+    </div>`;
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+render();
+</script>
+</body>
+</html>
